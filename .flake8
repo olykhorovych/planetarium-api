@@ -1,0 +1,11 @@
+[flake8]
+max-line-length = 79
+exclude =
+    .git,
+    .venv,
+    venv,
+    __pycache__,
+    */migrations/*,
+    manage.py
+per-file-ignores =
+    planetarium_service/settings.py:E501
