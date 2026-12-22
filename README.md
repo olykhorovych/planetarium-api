@@ -109,6 +109,60 @@ Ensure you have a running PostgreSQL instance matching the credentials in your `
 
 ---
 
+## Getting Access (Authentication)
+
+Most Planetarium endpoints require authentication. Regular authenticated users have read-only access to catalog endpoints and can create/view their own reservations, while catalog write operations (and image uploads) require a staff/admin account (`createsuperuser`).
+
+1. **Register a new user:**
+   ```bash
+   curl -X POST http://127.0.0.1:8000/api/user/register/ \
+     -H "Content-Type: application/json" \
+     -d '{"email": "visitor@example.com", "password": "strongpassword"}'
+   ```
+   Response (`201 Created`):
+   ```json
+   {
+     "id": 1,
+     "email": "visitor@example.com",
+     "is_staff": false
+   }
+   ```
+
+2. **Obtain a JWT token pair (`access` and `refresh`):**
+   ```bash
+   curl -X POST http://127.0.0.1:8000/api/user/token/ \
+     -H "Content-Type: application/json" \
+     -d '{"email": "visitor@example.com", "password": "strongpassword"}'
+   ```
+   Response (`200 OK`):
+   ```json
+   {
+     "refresh": "<refresh_token>",
+     "access": "<access_token>"
+   }
+   ```
+
+3. **Authorize your requests:**
+   - **curl / Postman:** add the header `Authorization: Bearer <access_token>`:
+     ```bash
+     curl http://127.0.0.1:8000/api/user/me/ \
+       -H "Authorization: Bearer <access_token>"
+     ```
+   - **Swagger UI:** open `http://127.0.0.1:8000/api/schema/swagger-ui/`, click **Authorize**, paste your `<access_token>` into the **jwtAuth** field, and click **Authorize**.
+
+4. **Refresh an expired access token:**
+   Access tokens expire after 60 minutes; refresh tokens are valid for 7 days.
+   ```bash
+   curl -X POST http://127.0.0.1:8000/api/user/token/refresh/ \
+     -H "Content-Type: application/json" \
+     -d '{"refresh": "<refresh_token>"}'
+   ```
+
+5. **Get admin access (for creating shows, themes, domes, sessions, and uploading images):**
+   Create a superuser (`docker compose exec web python manage.py createsuperuser`), then obtain a JWT token pair via `POST /api/user/token/` using the admin credentials.
+
+---
+
 ## Main API Endpoints
 
 ### Documentation & Admin
