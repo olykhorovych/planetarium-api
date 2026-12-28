@@ -97,6 +97,10 @@ class TicketSerializer(serializers.ModelSerializer):
 
     def validate(self, attrs):
         data = super().validate(attrs=attrs)
+        Ticket.validate_show_session_show_time(
+            attrs["show_session"],
+            ValidationError,
+        )
         Ticket.validate_ticket(
             attrs["row"],
             attrs["seat"],

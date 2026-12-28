@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.test import TestCase
@@ -44,7 +46,7 @@ def sample_show_session(**params):
     if "planetarium_dome" not in params:
         params["planetarium_dome"] = sample_planetarium_dome()
     if "show_time" not in params:
-        params["show_time"] = timezone.now()
+        params["show_time"] = timezone.now() + timedelta(days=1)
     return ShowSession.objects.create(**params)
 
 
@@ -221,4 +223,28 @@ class AuthenticatedReservationApiTests(TestCase):
         self.assertEqual(
             str(res.data["tickets"][0]["non_field_errors"][0]),
             expected_error_message
+        )
+
+    def test_create_reservation_with_past_show_session(self):
+        show_session = sample_show_session(
+            show_time=timezone.now() - timedelta(hours=1))
+        payload = {
+            "tickets": [
+                {
+                    "row": 1,
+                    "seat": 1,
+                    "show_session": show_session.id,
+                },
+            ]
+        }
+        res = self.client.post(
+            RESERVATION_URL,
+            payload,
+            format="json",
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            str(res.data["tickets"][0]["show_session"][0]),
+            "Cannot book tickets for a past show session.",
         )

@@ -5,6 +5,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator, ValidationError
 from django.db import models
 from django.utils.text import slugify
+from django.utils import timezone
 
 
 class ShowTheme(models.Model):
@@ -152,7 +153,22 @@ class Ticket(models.Model):
                     }
                 )
 
+    @staticmethod
+    def validate_show_session_show_time(show_session, error_to_raise):
+        if show_session.show_time <= timezone.now():
+            raise error_to_raise(
+                {
+                    "show_session": (
+                        "Cannot book tickets for a past show session."
+                    )
+                }
+            )
+
     def clean(self):
+        Ticket.validate_show_session_show_time(
+            self.show_session,
+            ValidationError,
+        )
         Ticket.validate_ticket(
             self.row,
             self.seat,
