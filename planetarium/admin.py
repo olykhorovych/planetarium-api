@@ -60,12 +60,26 @@ class ReservationAdmin(ModelAdmin):
 @admin.register(ShowSession)
 class ShowSessionAdmin(ModelAdmin):
     list_display = (
-        "astronomy_show__title",
-        "planetarium_dome__name",
+        "get_astronomy_show_title",
+        "get_planetarium_dome_name",
         "show_time",
     )
     list_select_related = ("astronomy_show", "planetarium_dome")
     list_filter = ("show_time", "astronomy_show", "planetarium_dome")
+
+    @admin.display(
+        description="Astronomy Show",
+        ordering="astronomy_show__title"
+    )
+    def get_astronomy_show_title(self, obj: ShowSession) -> str:
+        return obj.astronomy_show.title
+
+    @admin.display(
+        description="Planetarium Dome",
+        ordering="planetarium_dome__name"
+    )
+    def get_planetarium_dome_name(self, obj: ShowSession) -> str:
+        return obj.planetarium_dome.name
 
 
 @admin.register(Ticket)
@@ -73,7 +87,7 @@ class TicketAdmin(ModelAdmin):
     list_display = (
         "show_session",
         "reservation",
-        "reservation__user",
+        "get_reservation_user",
         "row",
         "seat",
     )
@@ -91,3 +105,10 @@ class TicketAdmin(ModelAdmin):
             "fields": (("row", "seat"),),
         }),
     )
+
+    @admin.display(
+        description="User",
+        ordering="reservation__user__email"
+    )
+    def get_reservation_user(self, obj: Ticket) -> str:
+        return obj.reservation.user.email
