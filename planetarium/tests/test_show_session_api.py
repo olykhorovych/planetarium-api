@@ -135,6 +135,18 @@ class AuthenticatedShowSessionApiTests(TestCase):
             res.data["results"]
         )
 
+    def test_filter_by_invalid_astronomy_show(self):
+        res = self.client.get(
+            SHOW_SESSION_URL,
+            {"astronomy_show": "abc"}
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            str(res.data["astronomy_show"]),
+            "astronomy_show must be int (ex. ?astronomy_show=1)"
+        )
+
     def test_filter_by_date(self):
         default_show_session = sample_show_session()
         astronomy_show = AstronomyShow.objects.create(
@@ -172,6 +184,18 @@ class AuthenticatedShowSessionApiTests(TestCase):
         self.assertNotIn(
             serializer_default_show_session.data,
             res.data["results"]
+        )
+
+    def test_filter_by_invalid_date(self):
+        res = self.client.get(
+            SHOW_SESSION_URL,
+            {"date": "abc"}
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            str(res.data["date"]),
+            "date must be '%Y-%m-%d' (ex. ?date=2024-10-21)"
         )
 
     def test_retrieve_show_session(self):

@@ -3,7 +3,7 @@ from datetime import datetime
 from django.db.models import Count, F
 from drf_spectacular.utils import extend_schema, OpenApiParameter
 from drf_spectacular.types import OpenApiTypes
-from rest_framework import mixins, status
+from rest_framework import mixins, status, serializers
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -141,9 +141,19 @@ class AstronomyShowViewSet(
             queryset = queryset.filter(title__icontains=title)
 
         if themes:
-            queryset = queryset.filter(
+            try:
+                queryset = queryset.filter(
                     show_themes__id__in=self._params_to_ints(themes)
-            )
+                )
+            except ValueError:
+                raise serializers.ValidationError(
+                    {
+                        "show_themes": (
+                            "show_themes must be list[int]"
+                            " (ex. ?show_themes=1,2)"
+                        )
+                    }
+                )
 
         return queryset.distinct()
 
@@ -173,11 +183,32 @@ class ShowSessionViewSet(ModelViewSet):
         )
 
         if date:
-            date = datetime.strptime(date, "%Y-%m-%d").date()
-            queryset = queryset.filter(show_time__date=date)
+            try:
+                date = datetime.strptime(date, "%Y-%m-%d").date()
+                queryset = queryset.filter(show_time__date=date)
+            except ValueError:
+                raise serializers.ValidationError(
+                    {
+                        "date": (
+                            "date must be '%Y-%m-%d'"
+                            " (ex. ?date=2024-10-21)"
+                        )
+                    }
+                )
 
         if astronomy_show:
-            queryset = queryset.filter(astronomy_show_id=int(astronomy_show))
+            try:
+                queryset = queryset.filter(
+                    astronomy_show_id=int(astronomy_show))
+            except ValueError:
+                raise serializers.ValidationError(
+                    {
+                        "astronomy_show": (
+                            "astronomy_show must be int"
+                            " (ex. ?astronomy_show=1)"
+                        )
+                    }
+                )
 
         if self.action == "retrieve":
             queryset = queryset.prefetch_related(

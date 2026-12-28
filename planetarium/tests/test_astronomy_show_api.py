@@ -142,6 +142,18 @@ class AuthenticatedAstronomyShowApiTests(TestCase):
         self.assertIn(serializer_with_show_themes_2.data, res.data)
         self.assertNotIn(serializer_without_show_themes.data, res.data)
 
+    def test_filter_by_invalid_show_themes(self):
+        res = self.client.get(
+            ASTRONOMY_SHOW_URL,
+            {"show_themes": "abc"}
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            str(res.data["show_themes"]),
+            "show_themes must be list[int] (ex. ?show_themes=1,2)"
+        )
+
     def test_filter_by_title(self):
         default_astronomy_show = sample_astronomy_show()
 
