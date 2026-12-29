@@ -1,4 +1,6 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
@@ -16,6 +18,21 @@ class UserSerializer(serializers.ModelSerializer):
                 "label": _("Password"),
             }
         }
+
+    def validate(self, attrs):
+        password = attrs.get("password")
+        if password:
+            user = self.instance or get_user_model()(
+                email=attrs.get("email", "")
+            )
+            try:
+                validate_password(password, user)
+            except DjangoValidationError as err:
+                raise serializers.ValidationError(
+                    {"password": list(err.messages)}
+                )
+
+        return super().validate(attrs)
 
     def create(self, validated_data):
         """Create a new user with encrypted password and return it"""
