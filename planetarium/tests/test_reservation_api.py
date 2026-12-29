@@ -248,3 +248,31 @@ class AuthenticatedReservationApiTests(TestCase):
             str(res.data["tickets"][0]["show_session"][0]),
             "Cannot book tickets for a past show session.",
         )
+
+    def test_create_reservation_with_duplicate_seats(self):
+        show_session = sample_show_session()
+        payload = {
+            "tickets": [
+                {
+                    "row": 1,
+                    "seat": 1,
+                    "show_session": show_session.id,
+                },
+                {
+                    "row": 1,
+                    "seat": 1,
+                    "show_session": show_session.id,
+                },
+            ]
+        }
+        res = self.client.post(
+            RESERVATION_URL,
+            payload,
+            format="json",
+        )
+
+        self.assertEqual(res.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            str(res.data["tickets"][0]),
+            "some of the selected seats are already reserved.",
+        )

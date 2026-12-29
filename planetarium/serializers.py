@@ -1,4 +1,4 @@
-from django.db import transaction
+from django.db import transaction, IntegrityError
 from rest_framework import serializers
 from rest_framework.validators import ValidationError
 
@@ -127,16 +127,36 @@ class ReservationSerializer(serializers.ModelSerializer):  # POST
         model = Reservation
         fields = ("id", "tickets", "created_at")
 
+    def validate_tickets(self, attrs):
+        seen_seats = set()
+        for ticket_attrs in attrs:
+            reserved_seat_key = (
+                ticket_attrs["show_session"].id,
+                ticket_attrs["row"],
+                ticket_attrs["seat"],
+            )
+            if reserved_seat_key in seen_seats:
+                raise serializers.ValidationError(
+                    "some of the selected seats are already reserved."
+                )
+            seen_seats.add(reserved_seat_key)
+        return attrs
+
     def create(self, validated_data):
-        with transaction.atomic():
-            tickets_data = validated_data.pop("tickets")
-            reservation = Reservation.objects.create(**validated_data)
-            tickets = [
-                Ticket(reservation=reservation, **ticket_data)
-                for ticket_data in tickets_data
-            ]
-            Ticket.objects.bulk_create(tickets)
-            return reservation
+        try:
+            with transaction.atomic():
+                tickets_data = validated_data.pop("tickets")
+                reservation = Reservation.objects.create(**validated_data)
+                tickets = [
+                    Ticket(reservation=reservation, **ticket_data)
+                    for ticket_data in tickets_data
+                ]
+                Ticket.objects.bulk_create(tickets)
+                return reservation
+        except IntegrityError:
+            raise serializers.ValidationError(
+                "some of the selected seats are already reserved."
+            )
 
 
 class ReservationListSerializer(ReservationSerializer):  # LIST
