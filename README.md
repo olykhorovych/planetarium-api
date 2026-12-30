@@ -62,7 +62,13 @@ A RESTful API service for managing planetarium astronomy shows, dome seating, sh
    docker compose exec web python manage.py createsuperuser
    ```
 
-5. **Run the test suite:**
+5. **(Optional) Populate the database with sample data:**
+   ```bash
+   docker compose exec web python manage.py populate_db
+   ```
+   This creates sample themes, domes, shows, sessions, reservations, and two demo accounts (`admin@planetarium.local` / `admin12345` and `visitor@planetarium.local` / `visitor12345`).
+
+6. **Run the test suite:**
    ```bash
    docker compose exec web python manage.py test
    ```
@@ -86,9 +92,10 @@ Ensure you have a running PostgreSQL instance matching the credentials in your `
    ```
    Set `POSTGRES_HOST=localhost` (or your PostgreSQL host) in `.env`.
 
-3. **Apply migrations and run the development server:**
+3. **Apply migrations, optionally populate sample data, and run the development server:**
    ```bash
    python manage.py migrate
+   python manage.py populate_db  # optional sample data
    python manage.py runserver
    ```
 
